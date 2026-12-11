@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MotionGuard — Smart Video Motion Detection</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{--bg:#070d18;--panel:rgba(255,255,255,.055);--line:rgba(148,197,255,.18);
+    --text:#eef6ff;--muted:#9db4cc;--teal:#2dd4bf;--blue:#38bdf8;--amber:#fbbf24}
+  body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--text);
+    background:
+      radial-gradient(700px 420px at 12% -5%,rgba(45,212,191,.22),transparent 60%),
+      radial-gradient(800px 500px at 95% 0%,rgba(56,189,248,.18),transparent 60%),
+      radial-gradient(600px 500px at 50% 110%,rgba(129,140,248,.16),transparent 60%),
+      var(--bg);min-height:100vh;padding:28px 18px 56px}
+  .wrap{max-width:1120px;margin:0 auto}
+  header{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;margin-bottom:26px}
+  .brand{display:flex;align-items:center;gap:14px}
+  .logo{width:54px;height:54px;border-radius:16px;display:grid;place-items:center;font-size:27px;
+    background:linear-gradient(135deg,var(--teal),var(--blue));box-shadow:0 12px 32px rgba(45,212,191,.35)}
+  h1{font-size:clamp(28px,4vw,42px);letter-spacing:-.5px}
+  h1 span{background:linear-gradient(90deg,var(--teal),var(--blue));
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  .tag{color:var(--muted);margin-top:3px;font-size:15px}
+  .pill{border:1px solid var(--line);background:var(--panel);border-radius:999px;
+    padding:9px 15px;font-size:13px;color:var(--muted);backdrop-filter:blur(10px)}
+  .pill b{color:var(--teal)}
+  .grid{display:grid;grid-template-columns:1.05fr .95fr;gap:20px}
+  @media(max-width:860px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:22px;
+    padding:24px;backdrop-filter:blur(14px);box-shadow:0 20px 50px rgba(0,0,0,.35)}
+  .card h2{font-size:19px;margin-bottom:6px}
+  .card p{color:var(--muted);font-size:14px;line-height:1.55}
+  .drop{margin-top:18px;border:2px dashed rgba(45,212,191,.45);border-radius:18px;
+    padding:34px 18px;text-align:center;cursor:pointer;transition:.2s;background:rgba(45,212,191,.04)}
+  .drop:hover,.drop.over{background:rgba(45,212,191,.11);transform:translateY(-1px)}
+  .drop .icon{font-size:40px}
+  .drop strong{display:block;margin-top:8px;font-size:16px}
+  .drop small{color:var(--muted)}
+  #fileName{margin-top:12px;color:var(--teal);font-size:14px;word-break:break-all}
+  .sliderRow{margin-top:22px}
+  .sliderRow label{display:flex;justify-content:space-between;font-size:14px;margin-bottom:9px}
+  .sliderRow output{color:var(--teal);font-weight:700}
+  input[type=range]{width:100%;accent-color:var(--teal);height:28px}
+  .scale{display:flex;justify-content:space-between;color:var(--muted);font-size:12px}
+  .actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}
+  button{border:0;border-radius:13px;padding:13px 20px;font-size:15px;font-weight:700;cursor:pointer;transition:.2s}
+  button:hover{transform:translateY(-1px)}
+  button:disabled{opacity:.55;cursor:wait;transform:none}
+  .primary{background:linear-gradient(90deg,var(--teal),var(--blue));color:#04202b;flex:1}
+  .ghost{background:rgba(255,255,255,.07);color:var(--text);border:1px solid var(--line)}
+  .how{display:grid;gap:13px;margin-top:18px}
+  .step{display:flex;gap:13px;align-items:flex-start}
+  .num{flex:0 0 30px;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;
+    font-weight:800;color:#04202b;background:linear-gradient(135deg,var(--teal),var(--blue))}
+  .step b{display:block;font-size:14.5px}
+  .step span{color:var(--muted);font-size:13.5px;line-height:1.5}
+  #status{margin-top:16px;font-size:14px;color:var(--amber);min-height:20px}
+  #results{display:none;margin-top:22px}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:20px}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px}
+  .stat small{color:var(--muted);text-transform:uppercase;letter-spacing:.08em;font-size:11px}
+  .stat strong{display:block;font-size:29px;margin-top:5px}
+  .stat em{color:var(--muted);font-style:normal;font-size:13px}
+  .timeline{height:14px;border-radius:999px;background:rgba(255,255,255,.08);position:relative;margin:8px 0 22px}
+  .seg{position:absolute;top:0;height:100%;border-radius:999px;
+    background:linear-gradient(90deg,var(--amber),#f97316);min-width:5px}
+  .events{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+  .event{background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+  .event img{width:100%;aspect-ratio:16/10;object-fit:cover;display:block;background:#0b1526}
+  .event .body{padding:15px}
+  .event h3{font-size:16px;margin-bottom:7px}
+  .event p{color:var(--muted);font-size:13.5px;line-height:1.65}
+  .event a{color:var(--teal);font-size:13.5px;font-weight:700;text-decoration:none}
+  .empty{border:1px solid var(--line);border-radius:18px;padding:26px;text-align:center;color:var(--muted)}
+  .history{margin-top:22px}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:14px}
+  th,td{text-align:left;padding:10px 8px;border-bottom:1px solid rgba(148,197,255,.12)}
+  th{color:var(--muted);font-weight:600}
+  .scroll{overflow-x:auto}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:34px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo">◉</div>
+      <div>
+        <h1>Motion<span>Guard</span></h1>
+        <div class="tag">Find every movement in a security video. Skip the quiet hours.</div>
+      </div>
+    </div>
+    <div class="pill">● <b>Live engine</b> · OpenCV background subtraction</div>
+  </header>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Scan a camera video</h2>
+      <p>Works best with a fixed camera. A shop, gate, warehouse or office view is perfect.</p>
+      <div class="drop" id="drop">
+        <div class="icon">🎥</div>
+        <strong>Drop your video here</strong>
+        <small>or click to browse · MP4, AVI, MOV, MKV, WebM · up to 80 MB</small>
+        <div id="fileName"></div>
+      </div>
+      <input type="file" id="file" accept="video/*,.mkv" hidden>
+      <div class="sliderRow">
+        <label>Detection sensitivity <output id="sensOut">5 / 10</output></label>
+        <input type="range" id="sensitivity" min="1" max="10" value="5">
+        <div class="scale"><span>Only big movement</span><span>Catch small movement</span></div>
+      </div>
+      <div class="actions">
+        <button class="primary" id="scanBtn">Scan for motion</button>
+        <button class="ghost" id="demoBtn">▶ Try the demo</button>
+      </div>
+      <div id="status"></div>
+    </section>
+
+    <section class="card">
+      <h2>How it works</h2>
+      <p>MotionGuard learns the still scene first. Then it flags anything that changes.</p>
+      <div class="how">
+        <div class="step"><div class="num">1</div><div><b>Background model</b>
+          <span>OpenCV MOG2 learns the walls, floor and fixed objects in the frame.</span></div></div>
+        <div class="step"><div class="num">2</div><div><b>Movement blobs</b>
+          <span>People, vehicles or objects stand out from the background. Shadows are ignored.</span></div></div>
+        <div class="step"><div class="num">3</div><div><b>Clean events</b>
+          <span>Nearby motion frames merge into one event with start time, end time and a snapshot.</span></div></div>
+        <div class="step"><div class="num">4</div><div><b>Review in seconds</b>
+          <span>Check the timeline and snapshots instead of watching the full recording.</span></div></div>
+      </div>
+    </section>
+  </div>
+
+  <section id="results">
+    <div class="stats" id="stats"></div>
+    <div class="card">
+      <h2>Motion timeline</h2>
+      <p id="timelineNote"></p>
+      <div class="timeline" id="timeline"></div>
+      <div class="events" id="events"></div>
+    </div>
+  </section>
+
+  <section class="card history">
+    <h2>Scan history</h2>
+    <p>Every scan is saved here. Export the list any time.</p>
+    <div class="actions"><button class="ghost" id="csvBtn">⬇ Download history CSV</button></div>
+    <div class="scroll"><table>
+      <thead><tr><th>File</th><th>Events</th><th>Duration</th><th>Motion</th><th>Peak</th><th>Scanned</th></tr></thead>
+      <tbody id="historyBody"><tr><td colspan="6">No scans yet.</td></tr></tbody>
+    </table></div>
+  </section>
+
+  <footer>Built with Flask + OpenCV · MotionGuard by Ashna Irfan</footer>
+</div>
+
+<script>
+const fileInput=document.getElementById('file'),drop=document.getElementById('drop'),
+statusEl=document.getElementById('status'),sens=document.getElementById('sensitivity');
+let chosen=null;
+sens.addEventListener('input',()=>document.getElementById('sensOut').textContent=sens.value+' / 10');
+drop.addEventListener('click',()=>fileInput.click());
+fileInput.addEventListener('change',()=>setFile(fileInput.files[0]));
+['dragover','dragleave','drop'].forEach(name=>drop.addEventListener(name,e=>{
+  e.preventDefault();drop.classList.toggle('over',name==='dragover');
+  if(name==='drop')setFile(e.dataTransfer.files[0]);
+}));
+function setFile(file){chosen=file||null;
+  document.getElementById('fileName').textContent=chosen?('Selected: '+chosen.name):'';}
+function fmt(sec){const m=Math.floor(sec/60),s=(sec%60).toFixed(1).padStart(4,'0');
+  return m+':'+s;}
+async function busy(btn,work){const old=btn.textContent;btn.disabled=true;btn.textContent='Scanning…';
+  statusEl.textContent='Watching the video frame by frame. Large files can take a moment.';
+  try{await work();}catch(err){statusEl.textContent=err.message;}
+  btn.disabled=false;btn.textContent=old;}
+document.getElementById('scanBtn').addEventListener('click',e=>busy(e.target,async()=>{
+  if(!chosen)throw new Error('Please choose a video first, or try the demo.');
+  const data=new FormData();data.append('video',chosen);data.append('sensitivity',sens.value);
+  const res=await fetch('/api/analyze',{method:'POST',body:data});
+  const json=await res.json();if(!res.ok)throw new Error(json.error||'Scan failed.');
+  show(json);
+}));
+document.getElementById('demoBtn').addEventListener('click',e=>busy(e.target,async()=>{
+  const res=await fetch('/api/demo',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({sensitivity:Number(sens.value)})});
+  const json=await res.json();if(!res.ok)throw new Error(json.error||'Demo failed.');
+  show(json);
+}));
+function show(r){
+  statusEl.textContent='Done. Found '+r.event_count+' motion event(s) in '+r.file_name+'.';
+  document.getElementById('results').style.display='block';
+  const cards=[['Motion events',r.event_count,'separate movements'],
+    ['Video length',fmt(r.duration_sec),r.resolution+' · '+r.fps+' fps'],
+    ['Time with motion',fmt(r.motion_seconds),'frames where something moved'],
+    ['Peak motion',r.peak_motion_percent+'%','largest share of the frame']];
+  document.getElementById('stats').innerHTML=cards.map(c=>
+    '<div class="stat"><small>'+c[0]+'</small><strong>'+c[1]+'</strong><em>'+c[2]+'</em></div>').join('');
+  document.getElementById('timelineNote').textContent=
+    'Orange marks show where movement happened inside the full video.';
+  const tl=document.getElementById('timeline');tl.innerHTML='';
+  r.events.forEach(ev=>{const seg=document.createElement('div');seg.className='seg';
+    seg.style.left=(100*ev.start_sec/Math.max(r.duration_sec,.01))+'%';
+    seg.style.width=Math.max(1,100*(ev.end_sec-ev.start_sec)/Math.max(r.duration_sec,.01))+'%';
+    seg.title='Event '+ev.number+' at '+fmt(ev.start_sec);tl.appendChild(seg);});
+  const box=document.getElementById('events');
+  box.innerHTML=r.events.length?r.events.map(ev=>
+    '<article class="event"><img src="'+ev.snapshot_url+'" alt="Motion snapshot">'+
+    '<div class="body"><h3>Event '+ev.number+' · '+fmt(ev.start_sec)+' → '+fmt(ev.end_sec)+'</h3>'+
+    '<p>Duration '+ev.duration_sec+' sec<br>Peak motion '+ev.peak_motion_percent+'% of frame</p>'+
+    '<p style="margin-top:8px"><a href="'+ev.snapshot_url+'" download>Download snapshot</a></p>'+
+    '</div></article>').join('')
+    :'<div class="empty">No motion found. The scene stayed still at this sensitivity.</div>';
+  loadHistory();
+  document.getElementById('results').scrollIntoView({behavior:'smooth'});
+}
+async function loadHistory(){
+  const rows=await (await fetch('/api/history')).json();
+  document.getElementById('historyBody').innerHTML=rows.length?rows.map(r=>
+    '<tr><td>'+r.file_name+'</td><td>'+r.event_count+'</td><td>'+fmt(r.duration_sec)+
+    '</td><td>'+fmt(r.motion_seconds)+'</td><td>'+r.peak_motion_percent+'%</td><td>'+
+    r.created_at+'</td></tr>').join(''):'<tr><td colspan="6">No scans yet.</td></tr>';
+}
+document.getElementById('csvBtn').addEventListener('click',()=>location.href='/api/export.csv');
+loadHistory();
+</script>
+</body>
+</html>
